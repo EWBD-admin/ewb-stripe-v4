@@ -1,0 +1,13 @@
+# Handle line endings automatically
+* text=auto
+
+# Treat these as binary
+*.jpg binary
+*.png binary
+*.gif binary
+*.mp4 binary
+*.zip binary
+
+# Don't mess with lock files
+package-lock.json text eol=lf
+yarn.lock text eol=lf
