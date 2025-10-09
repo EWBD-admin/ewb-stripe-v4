@@ -1,10 +1,16 @@
-// tailwind.config.ts
 import type { Config } from "tailwindcss";
 
-export default {
-  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+const config: Config = {
+  content: [
+    "./src/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",  // <-- include this if using App Router
+  ],
   theme: {
     extend: {},
   },
-  plugins: [require("@tailwindcss/typography")],
-} satisfies Config;
+  plugins: [
+    require("@tailwindcss/typography"), // works fine as require here
+  ],
+};
+
+export default config;
