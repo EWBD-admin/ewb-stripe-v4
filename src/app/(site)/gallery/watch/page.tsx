@@ -1,6 +1,6 @@
 
 import { groq } from "next-sanity";
-
+import { client } from "@/lib/sanity.client"
 export const revalidate = 60;
 
 type SearchParams = { id?: string | string[] };
@@ -35,7 +35,7 @@ export default async function WatchPage(props: Props) {
     );
   }
 
-  const video = await sanity.fetch<VideoDoc>(query, { id });
+  const video = await client.fetch<VideoDoc>(query, { id });
 
   if (!video?.url) {
     return (
