@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import RotatingBackground from "@/components/RotatingBackground";
 import { groq } from "next-sanity";
-import { client } from "@/studio/sanity.client";
+import { client } from "@/lib/sanity.client";
 import imageUrlBuilder from "@sanity/image-url";
 
 const builder = imageUrlBuilder(client);
