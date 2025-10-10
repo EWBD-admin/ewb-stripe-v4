@@ -5,12 +5,12 @@ import Link from "next/link";
 import RotatingBackground from "@/components/RotatingBackground";
 import { groq } from "next-sanity";
 import { client } from "@/lib/sanity.client";
-import imageUrlBuilder from "@sanity/image-url";
+import imageUrlBuilder, { type SanityImageSource } from "@sanity/image-url";
 
 const builder = imageUrlBuilder(client);
 // use `unknown` to satisfy no-explicit-any
-const urlFor = (src: unknown) =>
-  builder.image(src as any).width(2200).quality(75).auto("format").url();
+const urlFor = (src: SanityImageSource) =>
+  builder.image(src).width(2200).quality(75).auto("format").url();
 
 const bgQuery = groq`*[
   _type == "galleryImage" &&
