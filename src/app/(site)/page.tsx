@@ -7,31 +7,33 @@ import { groq } from "next-sanity";
 import { client } from "@/lib/sanity.client";
 import imageUrlBuilder, { type SanityImageSource } from "@sanity/image-url";
 
+// Build Sanity image URLs
 const builder = imageUrlBuilder(client);
-// use `unknown` to satisfy no-explicit-any
 const urlFor = (src: SanityImageSource) =>
   builder.image(src).width(2200).quality(75).auto("format").url();
 
+// Pick up to 12 images explicitly tagged for site backgrounds
 const bgQuery = groq`*[
   _type == "galleryImage" &&
   defined(image.asset) &&
   useAsBackground == true
 ]|order(_updatedAt desc)[0...12]{ image }`;
 
-type BgDoc = { image: unknown };
+type BgDoc = { image: SanityImageSource };
 
 export default async function HomePage() {
   const data = await client.fetch<BgDoc[]>(bgQuery).catch(() => []);
-  const bgUrls = data?.map((d) => urlFor(d.image)).filter(Boolean) ?? [];
+  const bgUrls = (data ?? [])
+    .map((d) => urlFor(d.image))
+    .filter(Boolean);
 
-  // Optional static fallback if none tagged in Sanity:
-  const fallback = ["/vercel.svg"];
-  const images = bgUrls.length ? bgUrls : fallback;
+  // Fallback if none are tagged yet
+  const images = bgUrls.length ? bgUrls : ["/vercel.svg"];
 
   return (
-    <main className="relative min-h-screen grid place-items-center p-8">
-      {/* Rotating background */}
-      <RotatingBackground images={images} />
+    <main className="relative min-h-screen grid place-items-center p-8 text-white">
+      {/* Rotating, full-bleed background */}
+      <RotatingBackground images={images} intervalMs={7000} />
 
       {/* Foreground content */}
       <div className="relative z-10 text-center space-y-6">
