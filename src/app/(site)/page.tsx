@@ -45,7 +45,7 @@ export default async function HomePage() {
           The site is alive — and this is just the beginning.
         </p>
         <Link href="/gallery/watch" className="underline">
-          Enter the Found Footage
+          Bring on the Destruction!
         </Link>
       </div>
     </main>
