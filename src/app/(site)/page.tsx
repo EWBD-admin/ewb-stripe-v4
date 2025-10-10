@@ -5,11 +5,12 @@ import Link from "next/link";
 import RotatingBackground from "@/components/RotatingBackground";
 import { groq } from "next-sanity";
 import { client } from "@/lib/sanity.client";
-import imageUrlBuilder, { type SanityImageSource } from "@sanity/image-url";
+import imageUrlBuilder from "@sanity/image-url";
 
-// Build Sanity image URLs
+// Build Sanity image URLs (infer param type from builder, no external types needed)
 const builder = imageUrlBuilder(client);
-const urlFor = (src: SanityImageSource) =>
+type BuilderImageParam = Parameters<(typeof builder)["image"]>[0];
+const urlFor = (src: BuilderImageParam) =>
   builder.image(src).width(2200).quality(75).auto("format").url();
 
 // Pick up to 12 images explicitly tagged for site backgrounds
@@ -19,7 +20,7 @@ const bgQuery = groq`*[
   useAsBackground == true
 ]|order(_updatedAt desc)[0...12]{ image }`;
 
-type BgDoc = { image: SanityImageSource };
+type BgDoc = { image: BuilderImageParam };
 
 export default async function HomePage() {
   const data = await client.fetch<BgDoc[]>(bgQuery).catch(() => []);
