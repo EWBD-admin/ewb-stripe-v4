@@ -8,8 +8,12 @@ import { client } from "@/lib/sanity.client";
 import imageUrlBuilder from "@sanity/image-url";
 
 const builder = imageUrlBuilder(client);
-const urlFor = (src: any) =>
+import type { SanityImageSource } from "@sanity/image-url";
+
+const urlFor = (src: SanityImageSource) =>
   builder.image(src).width(2200).quality(75).auto("format").url();
+const data = await client.fetch<{ image: SanityImageSource }[]>(bgQuery);
+
 
 const bgQuery = groq`*[
   _type == "galleryImage" &&
