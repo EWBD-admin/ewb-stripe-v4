@@ -1,17 +1,32 @@
-// studio/schemas/galleryImage.ts
-export default {
-  name: "galleryImage",
-  title: "Image",
-  type: "document",
+import {defineField, defineType} from 'sanity'
+import {ImageIcon} from '@sanity/icons'
+
+export default defineType({
+  name: 'galleryImage',
+  title: 'Image',
+  type: 'document',
+  icon: ImageIcon,
   fields: [
-    { name: "title", type: "string" },
-    { name: "image", type: "image", options: { hotspot: true } },
-    // NEW:
-    {
-      name: "useAsBackground",
-      title: "Use as site background",
-      type: "boolean",
+    defineField({
+      name: 'title',
+      type: 'string',
+      title: 'Title',
+    }),
+    defineField({
+      name: 'image',
+      type: 'image',
+      title: 'Image',
+      options: {hotspot: true},
+      validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: 'useAsBackground',               // <-- this matches the Next.js query
+      title: 'Use as site background',
+      type: 'boolean',
       initialValue: false,
-    },
+    }),
   ],
-};
+  preview: {
+    select: {title: 'title', media: 'image'},
+  },
+})
