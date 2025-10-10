@@ -1,13 +1,17 @@
-import { defineType, defineField } from "sanity";
-
-export default defineType({
+// studio/schemas/galleryImage.ts
+export default {
   name: "galleryImage",
-  title: "Gallery Image",
+  title: "Image",
   type: "document",
   fields: [
-    defineField({ name: "title", type: "string", validation: r => r.required() }),
-    defineField({ name: "slug", type: "slug", options: { source: "title" } }),
-    defineField({ name: "image", type: "image", options: { hotspot: true }, validation: r => r.required() }),
-    defineField({ name: "credit", type: "string" })
+    { name: "title", type: "string" },
+    { name: "image", type: "image", options: { hotspot: true } },
+    // NEW:
+    {
+      name: "useAsBackground",
+      title: "Use as site background",
+      type: "boolean",
+      initialValue: false,
+    },
   ],
-});
+};
