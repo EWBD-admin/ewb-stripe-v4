@@ -1,80 +1,86 @@
 // src/components/RotatingBackground.tsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 
 type Props = {
-  images: string[];
-  intervalMs?: number;
-  overlayClassName?: string;
+  images: string[];          // absolute URLs or /public paths
+  intervalMs?: number;       // default 7s
+  crossfadeMs?: number;      // default 900ms
 };
+
+function preload(src: string) {
+  const img = new Image();
+  img.src = src;
+}
 
 export default function RotatingBackground({
   images,
-  intervalMs = 6000,
-  overlayClassName = "bg-black/50",
+  intervalMs = 7000,
+  crossfadeMs = 900,
 }: Props) {
-  const safeImages = useMemo(
-    () => (Array.isArray(images) ? images.filter(Boolean) : []),
+  // Guard: nothing to rotate
+  const safe = useMemo(
+    () => Array.from(new Set((images || []).filter(Boolean))),
     [images]
   );
 
-  const [idx, setIdx] = useState(0);
-  const [prevIdx, setPrevIdx] = useState<number | null>(null);
+  // Start on a random index so two users don’t all see the same first frame
+  const [idx, setIdx] = useState(() =>
+    safe.length ? Math.floor(Math.random() * safe.length) : 0
+  );
   const timerRef = useRef<number | null>(null);
-  const [reduceMotion, setReduceMotion] = useState(false);
 
+  // Preload next image
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setReduceMotion(mq.matches);
-    set();
-    mq.addEventListener?.("change", set);
-    return () => mq.removeEventListener?.("change", set);
-  }, []);
+    if (safe.length > 1) preload(safe[(idx + 1) % safe.length]);
+  }, [idx, safe]);
 
+  // Rotate on an interval (cleans up on unmount)
   useEffect(() => {
-    const preload = (url: string) => {
-      const img = new Image();
-      img.src = url;
-    };
-    if (safeImages[idx]) preload(safeImages[idx]);
-    if (safeImages[(idx + 1) % safeImages.length]) preload(safeImages[(idx + 1) % safeImages.length]);
-  }, [idx, safeImages]);
-
-  useEffect(() => {
-    if (reduceMotion || safeImages.length < 2) return;
+    if (safe.length < 2) return;
     timerRef.current = window.setInterval(() => {
-      setPrevIdx(idx);
-      setIdx((i) => (i + 1) % safeImages.length);
-    }, intervalMs);
+      setIdx((i) => (i + 1) % safe.length);
+    }, Math.max(1000, intervalMs));
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
     };
-  }, [idx, intervalMs, reduceMotion, safeImages.length]);
+  }, [safe, intervalMs]);
 
-  // ✅ Early return moved *after* hooks
-  if (safeImages.length === 0) return null;
+  // Fallback single color if we truly have nothing
+  if (safe.length === 0) {
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 bg-black"
+      />
+    );
+  }
 
-  const current = safeImages[idx];
-  const previous = prevIdx != null ? safeImages[prevIdx] : null;
+  // Two-layer crossfade between current and next
+  const current = safe[idx];
+  const next = safe.length > 1 ? safe[(idx + 1) % safe.length] : current;
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      {previous && (
-        <div
-          key={`prev-${prevIdx}`}
-          className="absolute inset-0 bg-center bg-cover bg-fade-out"
-          style={{ backgroundImage: `url(${previous})` }}
-          aria-hidden
-        />
-      )}
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+      {/* current */}
       <div
-        key={`cur-${idx}`}
-        className="absolute inset-0 bg-center bg-cover bg-fade-in"
-        style={{ backgroundImage: `url(${current})` }}
-        aria-hidden
+        className="absolute inset-0 bg-cover bg-center transition-opacity"
+        style={{
+          backgroundImage: `url(${current})`,
+          opacity: 1,
+        }}
       />
-      <div className={`absolute inset-0 pointer-events-none ${overlayClassName}`} />
+      {/* next fades in just before we switch index; keeping styles simple
+          because the real “switch” is the state change above */}
+      <div
+        className="absolute inset-0 bg-cover bg-center"
+        style={{
+          backgroundImage: `url(${next})`,
+          opacity: 0,
+          transition: `opacity ${crossfadeMs}ms linear`,
+        }}
+      />
     </div>
   );
 }

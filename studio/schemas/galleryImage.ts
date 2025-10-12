@@ -1,91 +1,67 @@
-// /studio/schemas/galleryImage.ts
-import {defineField, defineType} from "sanity";
-import {ImageIcon} from "@sanity/icons";
+import {defineType, defineField} from "sanity";
+
+const slugify = (input: string) =>
+  (input || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-") // spaces & punct -> -
+    .replace(/(^-|-$)+/g, "")    // trim -
+    .slice(0, 96);
 
 export default defineType({
   name: "galleryImage",
   title: "Image",
   type: "document",
-  icon: ImageIcon,
-
   fields: [
     defineField({
       name: "title",
-      title: "Title",
       type: "string",
-      validation: (Rule) => Rule.required().min(1).max(120),
-    }),
-
-    defineField({
-      name: "slug",
-      title: "Slug",
-      type: "slug",
-      description: "Generated from the title. Used in URLs/links.",
-      options: {
-        source: "title",
-        maxLength: 96,
-        slugify: (input: string) =>
-          input
-            .toLowerCase()
-            .trim()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/(^-|-$)+/g, ""),
-      },
-      validation: (Rule) => Rule.required(),
+      title: "Title",
+      validation: (r) => r.required(),
     }),
 
     defineField({
       name: "image",
-      title: "Image",
       type: "image",
+      title: "Image",
       options: { hotspot: true },
-      validation: (Rule) => Rule.required(),
+      fields: [
+        defineField({
+          name: "alt",
+          type: "string",
+          title: "Alt text",
+          description: "Describe the image for accessibility/SEO.",
+        }),
+      ],
+      validation: (r) => r.required(),
     }),
 
     defineField({
-      name: "alt",
-      title: "Alt text",
-      type: "string",
-      description: "Describe the image for accessibility and SEO.",
-      validation: (Rule) => Rule.required().min(2).max(160),
+      name: "slug",
+      type: "slug",
+      title: "Slug",
+      description: "Stable identifier for routes/links.",
+      options: {
+        // Prefer the title, otherwise fall back to the asset filename or id
+        source: (doc: any) =>
+          doc?.title ||
+          doc?.image?.asset?._ref ||
+          doc?._id ||
+          "untitled",
+        maxLength: 96,
+        slugify,
+      },
+      validation: (r) => r.required(),
     }),
 
     defineField({
       name: "useAsBackground",
-      title: "Use as site background",
       type: "boolean",
+      title: "Use as site background",
       initialValue: false,
     }),
-
-    defineField({
-      name: "date",
-      title: "Date",
-      type: "datetime",
-      initialValue: () => new Date().toISOString(),
-    }),
-  ],
-
-  orderings: [
-    {
-      name: "updatedDesc",
-      title: "Updated (new → old)",
-      by: [{ field: "_updatedAt", direction: "desc" }],
-    },
   ],
 
   preview: {
-    select: {
-      title: "title",
-      media: "image",
-      subtitle: "slug.current",
-      bg: "useAsBackground",
-    },
-    prepare({ title, media, subtitle, bg }) {
-      return {
-        title: title || "Untitled",
-        media,
-        subtitle: `${subtitle || "no-slug"}${bg ? " • background" : ""}`,
-      };
-    },
+    select: { title: "title", media: "image" },
   },
 });
